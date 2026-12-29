@@ -1,6 +1,7 @@
 """Config and options flow for AC PID Power."""
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
@@ -39,16 +40,14 @@ class AcPidPowerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user", data_schema=schema)
 
     @staticmethod
-    @config_entries.callback
+    @callback
     def async_get_options_flow(config_entry):
-        return AcPidPowerOptionsFlow(config_entry)
+        """Create the options flow; Home Assistant supplies config_entry."""
+        return AcPidPowerOptionsFlow()
 
 
 class AcPidPowerOptionsFlow(config_entries.OptionsFlow):
     """Allow tuning all power controller thresholds from the UI."""
-
-    def __init__(self, config_entry):
-        self.config_entry = config_entry
 
     async def async_step_init(self, user_input=None):
         current = {**DEFAULT_OPTIONS, **self.config_entry.options}
@@ -88,3 +87,4 @@ class AcPidPowerOptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_MAX_OFFSET, default=current[CONF_MAX_OFFSET]):
                 _number_selector(0.1, 5, 0.1, "°C"),
         })
+}
