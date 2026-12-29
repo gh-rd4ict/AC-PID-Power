@@ -1,0 +1,11 @@
+{
+  "domain": "ac_pid_power",
+  "name": "AC PID Power",
+  "codeowners": ["@gh-rd4ict"],
+  "config_flow": true,
+  "documentation": "https://github.com/gh-rd4ict/AC-PID-Power",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}

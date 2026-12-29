@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up AC PID Power",
+        "description": "Power-feedback control for a heating-only air conditioner.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Air conditioner",
+          "power_entity": "Whole-unit electrical power sensor (W)",
+          "room_temp_entity": "Room temperature sensor",
+          "defrost_entity": "Defrost sensor (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "AC PID Power is already configured for this air conditioner."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "external_temperature": { "name": "External temperature (PID Power)" },
+      "power_status": { "name": "Power controller status" }
+    }
+  }
+}

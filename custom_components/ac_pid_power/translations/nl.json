@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AC PID Power instellen",
+        "description": "Vermogensregeling voor een airco in verwarmingsbedrijf.",
+        "data": {
+          "name": "Naam",
+          "climate_entity": "Airco",
+          "power_entity": "Elektrisch vermogen van de volledige airco (W)",
+          "room_temp_entity": "Kamertemperatuursensor",
+          "defrost_entity": "Ontdooisensor (optioneel)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "AC PID Power is al ingesteld voor deze airco."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "external_temperature": { "name": "Externe temperatuur (PID Power)" },
+      "power_status": { "name": "Status vermogensregeling" }
+    }
+  }
+}
