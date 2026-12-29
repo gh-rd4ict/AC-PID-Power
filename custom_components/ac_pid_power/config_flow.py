@@ -87,4 +87,3 @@ class AcPidPowerOptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_MAX_OFFSET, default=current[CONF_MAX_OFFSET]):
                 _number_selector(0.1, 5, 0.1, "°C"),
         })
-}
