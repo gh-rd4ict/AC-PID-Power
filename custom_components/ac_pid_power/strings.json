@@ -17,10 +17,35 @@
       "already_configured": "AC PID Power is already configured for this air conditioner."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Power controller settings",
+        "description": "Adjust the power thresholds and safety limits used by the controller.",
+        "data": {
+          "base_target_power_w": "Base target power",
+          "min_stable_power_w": "Minimum stable power",
+          "max_target_power_w": "Maximum target power",
+          "off_power_w": "Standby/off power threshold",
+          "post_defrost_seconds": "Hold time after defrost",
+          "max_temperature_offset": "Maximum temperature correction"
+        }
+      }
+    },
+    "error": {
+      "off_must_be_below_min": "The off threshold must be lower than the minimum stable power.",
+      "target_range": "The base target must be between the minimum stable and maximum target power.",
+      "min_must_be_below_max": "The minimum stable power must not exceed the maximum target power."
+    }
+  },
   "entity": {
     "sensor": {
-      "external_temperature": { "name": "External temperature (PID Power)" },
-      "power_status": { "name": "Power controller status" }
+      "external_temperature": {
+        "name": "External temperature (PID Power)"
+      },
+      "power_status": {
+        "name": "Power controller status"
+      }
     }
   }
 }

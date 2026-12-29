@@ -11,9 +11,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import (DOMAIN, CONF_CLIMATE, CONF_POWER, CONF_ROOM_TEMP, CONF_DEFROST,
-                    DEFAULT_TARGET_POWER, MIN_STABLE_POWER, OFF_POWER, MAX_POWER,
-                    SCAN_INTERVAL, POST_DEFROST_SECONDS, MAX_OFFSET)
+from .const import (
+    DOMAIN, CONF_CLIMATE, CONF_POWER, CONF_ROOM_TEMP, CONF_DEFROST,
+    DEFAULT_OPTIONS, CONF_BASE_TARGET_POWER, CONF_MIN_STABLE_POWER,
+    CONF_MAX_TARGET_POWER, CONF_OFF_POWER, CONF_POST_DEFROST_SECONDS,
+    CONF_MAX_OFFSET, SCAN_INTERVAL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,13 +34,18 @@ class PowerController:
 
     def __init__(self, hass, entry):
         self.hass, self.entry = hass, entry
-        self.cfg = {**entry.data, **entry.options}
+        self.cfg = {**entry.data, **DEFAULT_OPTIONS, **entry.options}
         self.signal = f"{DOMAIN}_{entry.entry_id}_update"
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.output = None
-        self.base_target_power = DEFAULT_TARGET_POWER
+        self.base_target_power = float(self.cfg[CONF_BASE_TARGET_POWER])
+        self.min_stable_power = float(self.cfg[CONF_MIN_STABLE_POWER])
+        self.max_target_power = float(self.cfg[CONF_MAX_TARGET_POWER])
+        self.off_power = float(self.cfg[CONF_OFF_POWER])
+        self.post_defrost_seconds = float(self.cfg[CONF_POST_DEFROST_SECONDS])
+        self.max_offset = float(self.cfg[CONF_MAX_OFFSET])
         self.filtered_power = None
-        self.target_power = DEFAULT_TARGET_POWER
+        self.target_power = self.base_target_power
         self.room_error = None
         self.sensitivity = 18.0
         self.response_sign = -1.0
@@ -57,7 +65,6 @@ class PowerController:
         self.offset = float(saved.get("offset", 0.0))
         self.sensitivity = float(saved.get("sensitivity", 18.0))
         self.response_sign = float(saved.get("response_sign", -1.0))
-        self.base_target_power = float(saved.get("base_target_power", DEFAULT_TARGET_POWER))
         self.unsub = async_track_time_interval(
             self.hass, self._tick, timedelta(seconds=SCAN_INTERVAL))
         self._tick(dt_util.utcnow())
@@ -70,7 +77,6 @@ class PowerController:
             "output": self.output, "offset": self.offset,
             "sensitivity": self.sensitivity,
             "response_sign": self.response_sign,
-            "base_target_power": self.base_target_power,
         })
 
     @callback
@@ -84,7 +90,6 @@ class PowerController:
             self._publish()
             return
         if climate.state != "heat":
-            # Keep the last output and learned state unchanged outside heating.
             self.status = "paused_" + climate.state
             self.room_error = None
             self._publish()
@@ -110,14 +115,14 @@ class PowerController:
         self.last_tick = now
         if defrost:
             self.was_defrosting = True
-            self.post_defrost_remaining = POST_DEFROST_SECONDS
+            self.post_defrost_remaining = self.post_defrost_seconds
             self.learn_time = None
             self.status = "defrost"
             self._publish()
             return
         if self.was_defrosting:
             self.was_defrosting = False
-            self.post_defrost_remaining = POST_DEFROST_SECONDS
+            self.post_defrost_remaining = self.post_defrost_seconds
             self.learn_time = None
         if self.post_defrost_remaining > 0:
             self.post_defrost_remaining = max(0, self.post_defrost_remaining - (dt or SCAN_INTERVAL))
@@ -125,25 +130,22 @@ class PowerController:
             self._publish()
             return
 
-        # Low-pass filter: compressor ramps and short spikes do not drive the loop.
         self.filtered_power = power if self.filtered_power is None else (
             0.75 * self.filtered_power + 0.25 * power)
         self.room_error = setpoint - room
-        # 359 W is the initial holding demand. Demand rises with a room heat deficit.
-        self.target_power = min(MAX_POWER, max(MIN_STABLE_POWER,
+        self.target_power = min(self.max_target_power, max(self.min_stable_power,
             self.base_target_power + max(0.0, self.room_error) * 260.0))
-        if power <= OFF_POWER:
+        if power <= self.off_power:
             self.status = "compressor_standby"
             self.learn_time = None
             self._publish()
             return
-        if self.filtered_power < MIN_STABLE_POWER:
+        if self.filtered_power < self.min_stable_power:
             self.status = "power_transition"
             self.learn_time = None
             self._publish()
             return
 
-        # Validate a previous small output step only after a 120 s settling window.
         if self.learn_time is not None and now - self.learn_time >= 120:
             output_change = self.output - self.learn_output
             power_change = self.filtered_power - self.learn_power
@@ -159,13 +161,11 @@ class PowerController:
             self.offset = 0.3
         self.output = round(setpoint - self.offset, 1)
         power_error = self.target_power - self.filtered_power
-        # Room error decides correction direction; power error only determines step size.
-        # A transient watt fluctuation must not reverse the temperature correction.
         room_direction = 1 if self.room_error > 0.15 else -1 if self.room_error < -0.15 else 0
         if abs(power_error) > 18 and room_direction and self.learn_time is None:
             step = min(0.1, max(0.02, abs(power_error) / self.sensitivity * 0.01))
             direction = room_direction * (-self.response_sign)
-            new_offset = min(MAX_OFFSET, max(-MAX_OFFSET, self.offset + direction * step))
+            new_offset = min(self.max_offset, max(-self.max_offset, self.offset + direction * step))
             if round(new_offset, 2) != round(self.offset, 2):
                 self.learn_output = self.output
                 self.learn_power = self.filtered_power
@@ -180,7 +180,7 @@ class PowerController:
         self.hass.async_create_task(self.store.async_save({
             "output": self.output, "offset": self.offset,
             "sensitivity": self.sensitivity,
-            "base_target_power": self.base_target_power,
+            "response_sign": self.response_sign,
         }))
 
     @callback

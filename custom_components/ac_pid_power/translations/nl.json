@@ -17,10 +17,35 @@
       "already_configured": "AC PID Power is al ingesteld voor deze airco."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen vermogensregeling",
+        "description": "Pas de vermogensgrenzen en veiligheidsinstellingen van de regeling aan.",
+        "data": {
+          "base_target_power_w": "Basisdoelvermogen",
+          "min_stable_power_w": "Minimaal stabiel vermogen",
+          "max_target_power_w": "Maximaal doelvermogen",
+          "off_power_w": "Vermogensgrens voor standby/uit",
+          "post_defrost_seconds": "Wachttijd na ontdooien",
+          "max_temperature_offset": "Maximale temperatuurcorrectie"
+        }
+      }
+    },
+    "error": {
+      "off_must_be_below_min": "De uit-drempel moet lager zijn dan het minimale stabiele vermogen.",
+      "target_range": "Het basisdoel moet tussen het minimale stabiele en maximale doelvermogen liggen.",
+      "min_must_be_below_max": "Het minimale stabiele vermogen mag niet hoger zijn dan het maximale doelvermogen."
+    }
+  },
   "entity": {
     "sensor": {
-      "external_temperature": { "name": "Externe temperatuur (PID Power)" },
-      "power_status": { "name": "Status vermogensregeling" }
+      "external_temperature": {
+        "name": "Externe temperatuur (PID Power)"
+      },
+      "power_status": {
+        "name": "Status vermogensregeling"
+      }
     }
   }
 }
