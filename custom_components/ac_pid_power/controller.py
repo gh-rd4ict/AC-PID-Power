@@ -89,6 +89,15 @@ class PowerController:
         if climate.state != "heat":
             self.status = "paused_" + climate.state
             self.room_error = None
+            # Keep the output sensor available while paused. On a fresh start,
+            # initialize it from the measured room temperature without applying
+            # any correction; do not change it on later paused ticks.
+            if self.output is None and room_state is not None:
+                room = _number(room_state.state)
+                if room is not None:
+                    self.output = round(room, 1)
+                    self.offset = 0.0
+                    self._save_later()
             self._publish()
             return
 
